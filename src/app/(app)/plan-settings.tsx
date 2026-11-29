@@ -47,22 +47,11 @@ type UpcomingOrder = { id: string; delivery_date: string; meal_templates: { name
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
-// All our food is vegetarian: no shellfish / egg allergies to pick, and the
-// choice is only vegetarian ('none' = no restriction beyond that) or vegan —
-// 'vegan' is what the kitchen sheets print. Allergies saved before stay shown.
+// Dietary preferences = allergies + a free-text note (29 Nov 2026). All our
+// food is vegetarian (no shellfish / egg); the other old fields (diet, protein,
+// bases, veggies, spice, dressing) aren't asked any more and aren't touched on
+// save, so what was saved before stays. Allergies saved before stay shown.
 const ALLERGENS = ['Peanuts', 'Dairy', 'Sesame', 'Soy', 'Nuts', 'Gluten']
-const DIETARY_PREFS = [
-  { value: 'none', label: 'Vegetarian' },
-  { value: 'vegan', label: 'Vegan' },
-] as const
-const PROTEINS = ['Paneer', 'Tofu']
-const BASES = ['Quinoa', 'Couscous', 'Rice', 'Pasta', 'Soba noodles']
-const VEGGIES = ['Bell pepper', 'Mushroom', 'Broccoli', 'Onion']
-const SPICES = ['Mild', 'Medium', 'Spicy'] as const
-const DRESSINGS = [
-  { label: 'Mixed in', value: 'mixed-in' },
-  { label: 'On the side', value: 'on-the-side' },
-] as const
 // ── Helpers ────────────────────────────────────────────────────────────────
 
 function fmt(paise: number) { return (paise / 100).toLocaleString('en-IN') }
@@ -490,27 +479,15 @@ function DietaryModal({ visible, userId, onClose, onDone }: {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [allergens, setAllergens] = useState<string[]>([])
-  const [dietaryPref, setDietaryPref] = useState('none')
-  const [proteinPref, setProteinPref] = useState<string[]>([])
-  const [baseAvoidance, setBaseAvoidance] = useState<string[]>([])
-  const [veggieAvoidance, setVeggieAvoidance] = useState<string[]>([])
-  const [spice, setSpice] = useState('')
-  const [dressing, setDressing] = useState('')
   const [freeText, setFreeText] = useState('')
 
   useEffect(() => {
     if (!visible) return
     setLoading(true)
-    supabase.from('dietary_profiles').select('*').eq('user_id', userId).maybeSingle()
+    supabase.from('dietary_profiles').select('allergens, free_text').eq('user_id', userId).maybeSingle()
       .then(({ data }) => {
         if (data) {
           setAllergens(data.allergens ?? [])
-          setDietaryPref(data.dietary_preference === 'vegan' ? 'vegan' : 'none')
-          setProteinPref(data.protein_preference ?? [])
-          setBaseAvoidance(data.base_avoidance ?? [])
-          setVeggieAvoidance(data.veggie_avoidance ?? [])
-          setSpice(data.spice_preference ?? '')
-          setDressing(data.dressing_preference ?? '')
           setFreeText(data.free_text ?? '')
         }
         setLoading(false)
@@ -525,10 +502,7 @@ function DietaryModal({ visible, userId, onClose, onDone }: {
     setSaving(true); setError('')
     try {
       const { error: err } = await supabase.from('dietary_profiles').upsert({
-        user_id: userId, allergens, dietary_preference: dietaryPref,
-        protein_preference: proteinPref, base_avoidance: baseAvoidance,
-        veggie_avoidance: veggieAvoidance, spice_preference: spice,
-        dressing_preference: dressing, free_text: freeText,
+        user_id: userId, allergens, free_text: freeText.trim(),
       }, { onConflict: 'user_id' })
       if (err) throw err
       onDone()
@@ -549,45 +523,6 @@ function DietaryModal({ visible, userId, onClose, onDone }: {
               <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
                 <DietSection title="Allergies">
                   <PillRow options={[...ALLERGENS, ...allergens.filter((a) => !ALLERGENS.includes(a))]} selected={allergens} onToggle={(v) => toggle(allergens, v, setAllergens)} />
-                </DietSection>
-                <DietSection title="Dietary preference">
-                  {DIETARY_PREFS.map((opt) => (
-                    <Pressable key={opt.value} style={m.radioRow} onPress={() => setDietaryPref(opt.value)}>
-                      <View style={[m.radio, dietaryPref === opt.value && m.radioActive]}>
-                        {dietaryPref === opt.value && <View style={m.radioDot} />}
-                      </View>
-                      <Text style={m.radioLabel}>{opt.label}</Text>
-                    </Pressable>
-                  ))}
-                </DietSection>
-                <DietSection title="Protein preference">
-                  <PillRow options={PROTEINS} selected={proteinPref} onToggle={(v) => toggle(proteinPref, v, setProteinPref)} />
-                </DietSection>
-                <DietSection title="Bases to avoid">
-                  <PillRow options={BASES} selected={baseAvoidance} onToggle={(v) => toggle(baseAvoidance, v, setBaseAvoidance)} />
-                </DietSection>
-                <DietSection title="Vegetables to skip">
-                  <PillRow options={VEGGIES} selected={veggieAvoidance} onToggle={(v) => toggle(veggieAvoidance, v, setVeggieAvoidance)} />
-                </DietSection>
-                <DietSection title="Spice level">
-                  {SPICES.map((opt) => (
-                    <Pressable key={opt} style={m.radioRow} onPress={() => setSpice(opt.toLowerCase())}>
-                      <View style={[m.radio, spice === opt.toLowerCase() && m.radioActive]}>
-                        {spice === opt.toLowerCase() && <View style={m.radioDot} />}
-                      </View>
-                      <Text style={m.radioLabel}>{opt}</Text>
-                    </Pressable>
-                  ))}
-                </DietSection>
-                <DietSection title="Dressing">
-                  {DRESSINGS.map(({ label, value }) => (
-                    <Pressable key={value} style={m.radioRow} onPress={() => setDressing(value)}>
-                      <View style={[m.radio, dressing === value && m.radioActive]}>
-                        {dressing === value && <View style={m.radioDot} />}
-                      </View>
-                      <Text style={m.radioLabel}>{label}</Text>
-                    </Pressable>
-                  ))}
                 </DietSection>
                 <DietSection title="Anything else?">
                   <TextInput
