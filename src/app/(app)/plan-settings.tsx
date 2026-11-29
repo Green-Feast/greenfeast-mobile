@@ -47,8 +47,14 @@ type UpcomingOrder = { id: string; delivery_date: string; meal_templates: { name
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
-const ALLERGENS = ['Peanuts', 'Shellfish', 'Dairy', 'Sesame', 'Soy', 'Nuts', 'Gluten', 'Egg']
-const DIETARY_PREFS = ['none', 'vegetarian', 'vegan'] as const
+// All our food is vegetarian: no shellfish / egg allergies to pick, and the
+// choice is only vegetarian ('none' = no restriction beyond that) or vegan —
+// 'vegan' is what the kitchen sheets print. Allergies saved before stay shown.
+const ALLERGENS = ['Peanuts', 'Dairy', 'Sesame', 'Soy', 'Nuts', 'Gluten']
+const DIETARY_PREFS = [
+  { value: 'none', label: 'Vegetarian' },
+  { value: 'vegan', label: 'Vegan' },
+] as const
 const PROTEINS = ['Paneer', 'Tofu']
 const BASES = ['Quinoa', 'Couscous', 'Rice', 'Pasta', 'Soba noodles']
 const VEGGIES = ['Bell pepper', 'Mushroom', 'Broccoli', 'Onion']
@@ -499,7 +505,7 @@ function DietaryModal({ visible, userId, onClose, onDone }: {
       .then(({ data }) => {
         if (data) {
           setAllergens(data.allergens ?? [])
-          setDietaryPref(data.dietary_preference ?? 'none')
+          setDietaryPref(data.dietary_preference === 'vegan' ? 'vegan' : 'none')
           setProteinPref(data.protein_preference ?? [])
           setBaseAvoidance(data.base_avoidance ?? [])
           setVeggieAvoidance(data.veggie_avoidance ?? [])
@@ -542,15 +548,15 @@ function DietaryModal({ visible, userId, onClose, onDone }: {
             ) : (
               <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }}>
                 <DietSection title="Allergies">
-                  <PillRow options={ALLERGENS} selected={allergens} onToggle={(v) => toggle(allergens, v, setAllergens)} />
+                  <PillRow options={[...ALLERGENS, ...allergens.filter((a) => !ALLERGENS.includes(a))]} selected={allergens} onToggle={(v) => toggle(allergens, v, setAllergens)} />
                 </DietSection>
                 <DietSection title="Dietary preference">
                   {DIETARY_PREFS.map((opt) => (
-                    <Pressable key={opt} style={m.radioRow} onPress={() => setDietaryPref(opt)}>
-                      <View style={[m.radio, dietaryPref === opt && m.radioActive]}>
-                        {dietaryPref === opt && <View style={m.radioDot} />}
+                    <Pressable key={opt.value} style={m.radioRow} onPress={() => setDietaryPref(opt.value)}>
+                      <View style={[m.radio, dietaryPref === opt.value && m.radioActive]}>
+                        {dietaryPref === opt.value && <View style={m.radioDot} />}
                       </View>
-                      <Text style={m.radioLabel}>{opt.charAt(0).toUpperCase() + opt.slice(1)}</Text>
+                      <Text style={m.radioLabel}>{opt.label}</Text>
                     </Pressable>
                   ))}
                 </DietSection>
