@@ -52,14 +52,23 @@ relaunch. Reset `build` and `ota` to `0` when this happens.
 Each entry: version, release date, build/OTA numbers, and a short bullet list
 of what changed. Newest first.
 
-### 1.10.19 — 2026-11-29
-- Build 10, OTA 19. Production channel, published per platform (`--platform
+### 1.10.20 — 2026-11-29
+- Build 10, OTA 20. Production channel, published per platform (`--platform
   ios`, then `--platform android`) with `--environment production`.
 - **Dietary preferences = allergies + a note**: Plan settings → Dietary
   preferences only asks for allergies (Shellfish and Egg removed — all our
   food is veg; ones saved before still show so they can be removed) and
   "Anything else?". Diet, protein, bases, veggies, spice and dressing are
   gone; saving no longer touches them, so earlier answers (e.g. vegan) stay.
+- JS-only.
+
+### 1.10.19 — 2026-11-29
+- Build 10, OTA 19. Production channel, published per platform (`--platform
+  ios`, then `--platform android`) with `--environment production`.
+- **Dietary preferences are veg-only**: Plan settings → Dietary preferences
+  offers Vegetarian or Vegan (customers saved as "None" show as Vegetarian);
+  Shellfish and Egg are gone from allergies (ones saved before still show so
+  they can be removed).
 - Server-side since 1.10.18 (live already, no app needed): the 5-meal trial
   can take an office-applied coupon (109).
 - JS-only.
