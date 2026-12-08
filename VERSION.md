@@ -52,6 +52,16 @@ relaunch. Reset `build` and `ota` to `0` when this happens.
 Each entry: version, release date, build/OTA numbers, and a short bullet list
 of what changed. Newest first.
 
+### 1.10.21 — 2026-12-08
+- Build 10, OTA 21. Production channel, published per platform (`--platform
+  ios`, then `--platform android`) with `--environment production`.
+- **Skip for now in sign-up**: the height & weight step and the allergies step
+  can be skipped (`WizardStep.onSkip` / `onNext` in `components/Wizard.tsx`).
+  A skipped height & weight is saved blank (not the ruler's 170 cm / 70 kg);
+  a skipped allergies step saves no allergies and no note. Going back and
+  pressing Continue undoes the skip.
+- JS-only.
+
 ### 1.10.20 — 2026-11-29
 - Build 10, OTA 20. Production channel, published per platform (`--platform
   ios`, then `--platform android`) with `--environment production`.
