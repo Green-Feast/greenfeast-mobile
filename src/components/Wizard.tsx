@@ -25,6 +25,11 @@ export type WizardStep = {
   // Set false for steps that manage their own scroll/gestures (e.g. drag-to-rank)
   scroll?: boolean
   render: () => ReactNode
+  // Optional question: shows "Skip for now" under the button. onSkip runs, then
+  // the wizard moves on (or completes) as Continue would, even if !canNext.
+  // onNext runs when Continue is pressed — lets a step undo an earlier skip.
+  onSkip?: () => void
+  onNext?: () => void
 }
 
 type Props = {
@@ -72,6 +77,14 @@ export default function Wizard({
   function next() {
     if (!step.canNext) return
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {})
+    step.onNext?.()
+    if (isLast) { onComplete(); return }
+    animateTo(index + 1, 1)
+  }
+  function skip() {
+    if (!step.onSkip) return
+    Haptics.selectionAsync().catch(() => {})
+    step.onSkip()
     if (isLast) { onComplete(); return }
     animateTo(index + 1, 1)
   }
@@ -115,6 +128,11 @@ export default function Wizard({
 
       <KeyboardStickyFooter style={styles.footer} basePadding={16} onMeasure={setFooterHeight}>
         <Button onPress={next} disabled={!step.canNext}>{isLast ? nextLabel : 'Continue →'}</Button>
+        {step.onSkip ? (
+          <Pressable onPress={skip} hitSlop={8} style={styles.skipBtn} accessibilityRole="button">
+            <Text style={styles.skipText}>Skip for now</Text>
+          </Pressable>
+        ) : null}
       </KeyboardStickyFooter>
     </View>
   )
@@ -188,4 +206,6 @@ const styles = StyleSheet.create({
     borderTopColor: Colors.border,
     backgroundColor: Colors.cream50,
   },
+  skipBtn: { alignSelf: 'center', paddingTop: 12, paddingHorizontal: 16 },
+  skipText: { fontFamily: Fonts.bodySemi, fontSize: 14, color: Colors.ink500 },
 })

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   View,
   Text,
@@ -56,6 +56,9 @@ export default function HealthScreen() {
   // RulerPicker uses numbers; default to sensible midpoints
   const [heightCm, setHeightCm] = useState(170)
   const [weightKg, setWeightKg] = useState(70)
+  // "Skip for now" on height & weight: saved as blank, not the ruler's default.
+  // A ref, so handleComplete (a later step) reads it without waiting a render.
+  const bodySkipped = useRef(false)
 
   const [proteinTarget, setProteinTarget] = useState(120)
   const [fibreTarget, setFibreTarget] = useState(25)
@@ -88,9 +91,10 @@ export default function HealthScreen() {
     const order = ranked.map((g) => g.id)
     const goal = order[0]
     const finalOccupation = occupation === 'Other' ? (occupationOther.trim() || 'Other') : occupation
+    const skipped = bodySkipped.current
     setHealthProfile({
-      height: String(heightCm),
-      weight: String(weightKg),
+      height: skipped ? '' : String(heightCm),
+      weight: skipped ? '' : String(weightKg),
       proteinTarget: String(proteinTarget),
       fibreTarget: String(fibreTarget),
       healthGoal: goal,
@@ -104,8 +108,8 @@ export default function HealthScreen() {
         await supabase.from('dietary_profiles').upsert({
           user_id: user.id,
           health_goal: goal,
-          weight: weightKg,
-          height: heightCm,
+          weight: skipped ? null : weightKg,
+          height: skipped ? null : heightCm,
           exercise_type: exerciseType,
           exercise_frequency: frequency || null,
           occupation: finalOccupation || null,
@@ -148,6 +152,8 @@ export default function HealthScreen() {
       title: 'Height & weight',
       subtitle: 'Used to calibrate your meal portions and macros.',
       canNext: true,
+      onSkip: () => { bodySkipped.current = true },
+      onNext: () => { bodySkipped.current = false },
       render: () => (
         <View style={styles.rulersWrap}>
           <View style={styles.rulerGroup}>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native'
 import { useRouter } from 'expo-router'
 import * as Haptics from 'expo-haptics'
@@ -25,16 +25,21 @@ export default function DietaryScreen() {
     setAllergens((prev) => (prev.includes(val) ? prev.filter((x) => x !== val) : [...prev, val]))
   }
 
+  // "Skip for now": nothing saved, whatever was ticked before skipping.
+  const skipped = useRef(false)
+
   function handleComplete() {
+    const chosen = skipped.current ? [] : allergens
+    const note = skipped.current ? '' : freeText.trim()
     // Dietary preference (veg/vegan) screen removed — default to 'none'.
-    setDietaryBasics({ allergens, dietaryPreference: 'none', dietaryFreeText: freeText })
+    setDietaryBasics({ allergens: chosen, dietaryPreference: 'none', dietaryFreeText: note })
     if (user) {
       ;(async () => {
         await supabase.from('dietary_profiles').upsert({
           user_id: user.id,
-          allergens,
+          allergens: chosen,
           dietary_preference: 'none',
-          free_text: freeText || null,
+          free_text: note || null,
         }, { onConflict: 'user_id' })
       })().catch(() => {})
     }
@@ -49,6 +54,8 @@ export default function DietaryScreen() {
       subtitle: "We'll keep these out of every meal.",
       emoji: '🚫',
       canNext: true,
+      onSkip: () => { skipped.current = true },
+      onNext: () => { skipped.current = false },
       render: () => (
         <View>
           <View style={styles.pillWrap}>
@@ -69,7 +76,7 @@ export default function DietaryScreen() {
           <Text style={styles.fieldLabel}>Anything else?</Text>
           <TextInput
             style={styles.textarea}
-            placeholder="e.g. Sesame, shellfish, specific intolerances"
+            placeholder="e.g. Sesame, specific intolerances"
             value={freeText}
             onChangeText={setFreeText}
             multiline
